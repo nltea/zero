@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全新汉化重制版游戏（可自定义名称）</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #000; }
+        iframe { width: 100%; height: 100%; border: none; }
+    </style>
+</head>
+<body>
+
+    <!-- 💡 这里直接嵌入原版的游戏在线地址 -->
+    <iframe id="game-core" src="https://github.io"></iframe>
+
+    <script>
+        // 💡 在这里自定义你想要的游戏名字和作者名字
+        const MY_GAME_TITLE = "赢得你的高潮，露西的脑舞."; 
+        const MY_AUTHOR_NAME = "32556322";
+
+        function startAutoTranslate() {
+            try {
+                const iframe = document.getElementById('game-core');
+                // 获取嵌套游戏内部的文档对象
+                const innerDoc = iframe.contentDocument || iframe.contentWindow.document;
+                if (!innerDoc) return;
+
+                // 扫描游戏内部所有的文本标签
+                const elements = innerDoc.querySelectorAll('button, span, div, a, p, h1, h2');
+                elements.forEach(el => {
+                    if (el.children.length === 0 && el.innerText) {
+                        const text = el.innerText.trim();
+                        switch(text) {
+                            // 1. 主页面翻译
+                            case 'TEASE_TITLE': el.innerText = MY_GAME_TITLE; break;
+                            case 'by TEASE_AUTHOR': el.innerText = "作者：" + MY_AUTHOR_NAME; break;
+                            case 'CLICK TO START': el.innerText = "点击开始游戏"; break;
+
+                            // 2. 核心选项翻译
+                            case 'Real Women': el.innerText = "真人 / 三次元"; break;
+                            case 'Hentai': el.innerText = "动漫 / 二次元"; break;
+                            case 'Accept': el.innerText = "接受"; break;
+                            case 'Skip': el.innerText = "跳过"; break;
+
+                            // 3. 倍率模式选项翻译
+                            case 'Normal (x1)': el.innerText = "常规模式 (x1)"; break;
+                            case 'Clothed (x1.5)': el.innerText = "着衣模式 (x1.5)"; break;
+                            case 'Captions (x2)': el.innerText = "字幕模式 (x2)"; break;
+                            case 'Feet (x2.5)': el.innerText = "足部模式 (x2.5)"; break;
+                            case 'Censored (x3)': el.innerText = "骑兵/遮挡模式 (x3)"; break;
+                        }
+                    }
+                });
+            } catch (e) {
+                // 提示：如果浏览器报跨域安全错误，请通过第二步的 GitHub Pages 发布即可完美绕过
+            }
+        }
+
+        // 每隔 0.4 秒自动在后台帮玩家翻译新出现的按钮，玩家完全无感知
+        setInterval(startAutoTranslate, 400);
+    </script>
+</body>
+</html>
