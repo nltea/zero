@@ -3,62 +3,451 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>全新汉化重制版游戏（可自定义名称）</title>
-    <style>
-        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #000; }
-        iframe { width: 100%; height: 100%; border: none; }
+    <title>识别图片随机生成数</title>
+    <style>/* 自定义右侧控制区粉色滚动条 */
+.control-col::-webkit-scrollbar {
+    width: 8px;
+}
+.control-col::-webkit-scrollbar-track {
+    background: #fff0f6;
+    border-radius: 10px;
+}
+.control-col::-webkit-scrollbar-thumb {
+    background: #FF66B2;
+    border-radius: 10px;
+}
+.control-col::-webkit-scrollbar-thumb:hover {
+    background: #ff4da6;
+}
+.control-col {
+    scrollbar-width: thin;
+    scrollbar-color: #FF66B2 #fff0f6;
+}
+        :root {
+            --pink-primary: #FF66B2;
+            --pink-hover: #ff4da6;
+            --pink-light: #fff0f6;
+            --blue-primary: #38BDF8;
+            --blue-light: #e0f2fe;
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg-gradient);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #333;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* 主工作区框架 */
+        .workspace-panel {
+            background: #ffffff;
+            border-radius: 24px;
+            border: 4px solid var(--pink-primary);
+            box-shadow: 0 0 35px rgba(255, 102, 178, 0.25);
+            width: 100%;
+            max-width: 1400px;
+            height: 82vh; 
+            min-height: 600px;
+            padding: 24px;
+            display: flex;
+            gap: 24px;
+        }
+
+        /* 左侧图像放大区 */
+        .image-col {
+            flex: 1 1 55%;
+            background: #1e293b;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid var(--blue-primary);
+            cursor: grab;
+        }
+        .image-col:active { cursor: grabbing; }
+
+        .upload-tip {
+            color: #94a3b8;
+            font-size: 17px;
+            font-weight: bold;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+            line-height: 1.6;
+        }
+
+        #imagePreview {
+            display: none;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transform-origin: center center;
+            will-change: transform;
+            pointer-events: none; 
+        }
+
+        .zoom-controls {
+            position: absolute; bottom: 20px; left: 50%;
+            transform: translateX(-50%); background: rgba(255,255,255,0.95);
+            padding: 8px 16px; border-radius: 30px; gap: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 20; display: none; 
+        }
+        .zoom-btn { background: none; border: none; font-size: 15px; font-weight: bold; color: #475569; cursor: pointer; }
+
+        #fileInput { display: none; }
+
+        .upload-btn-float {
+            position: absolute; top: 20px; right: 20px;
+            background: var(--pink-primary); color: white;
+            border: none; padding: 12px 20px; border-radius: 12px;
+            font-weight: bold; font-size: 15px; cursor: pointer; z-index: 20;
+            box-shadow: 0 4px 12px rgba(255, 102, 178, 0.4);
+        }
+
+        .ai-loading-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(30, 41, 59, 0.85); color: #fff;
+            display: none; flex-direction: column; justify-content: center;
+            align-items: center; z-index: 30; font-size: 18px; font-weight: bold; gap: 12px;
+        }
+
+        /* 右侧控制中心 */
+        .control-col { flex: 1 1 45%; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+
+        .section-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+        .section-title { font-size: 15px; font-weight: bold; color: #475569; margin-bottom: 12px; }
+
+        .active-tags-box {
+            display: flex; flex-wrap: wrap; gap: 8px; min-height: 54px;
+            align-items: center; background: #fff; padding: 10px 14px;
+            border-radius: 12px; border: 2px dashed #ff66b2; margin-bottom: 16px;
+        }
+
+        .letter-chip {
+            background: var(--pink-primary); color: #ffffff; padding: 6px 14px;
+            border-radius: 12px; font-size: 16px; font-weight: 800;
+            display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 3px 8px rgba(255, 102, 178, 0.3);
+        }
+        .letter-chip .remove-btn {
+            cursor: pointer; background: rgba(0,0,0,0.2); border-radius: 50%;
+            width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 12px;
+        }
+
+        .preset-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .preset-btn {
+            background: #ffffff; border: 1.5px solid var(--pink-primary);
+            color: var(--pink-primary); padding: 5px 12px;
+            border-radius: 16px; font-size: 12px; font-weight: bold; cursor: pointer;
+        }
+
+        .letter-keyboard { display: flex; flex-wrap: wrap; gap: 6px; }
+        .key-btn {
+            width: 38px; height: 38px; background: #ffffff; border: 2px solid #cbd5e1;
+            border-radius: 10px; font-weight: bold; font-size: 15px; color: #334155;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .key-btn.selected { background: var(--blue-primary); color: #fff; border-color: var(--blue-primary); }
+
+        .btn-row { display: flex; gap: 12px; margin-top: 16px; }
+        .btn { flex: 1; border: none; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: bold; color: #ffffff; cursor: pointer; }
+        .btn-pink { background-color: var(--pink-primary); box-shadow: 0 6px 16px rgba(255, 102, 178, 0.3); }
+        .btn-blue { background-color: var(--blue-primary); box-shadow: 0 6px 16px rgba(56, 189, 248, 0.3); }
+
+        .dice-container {
+            display: flex; justify-content: center; align-items: center; gap: 12px;
+            background: #fafafa; padding: 20px; border-radius: 18px;
+            border: 1px solid #f1f5f9; flex-wrap: wrap; min-height: 120px;
+        }
+
+        .dice-item { display: flex; flex-direction: column; align-items: center; width: 60px; }
+        .dice-letter { font-size: 16px; font-weight: 800; color: #475569; margin-bottom: 6px; }
+        .dice-val {
+            width: 56px; height: 56px; background: var(--pink-primary);
+            color: #ffffff; border-radius: 16px; display: flex;
+            align-items: center; justify-content: center; font-size: 28px; font-weight: 900;
+            box-shadow: 0 6px 16px rgba(255, 102, 178, 0.38);
+        }
+        .dice-val.rolling { animation: roll 0.3s ease-in-out; }
+        @keyframes roll { 0% { transform: scale(0.85); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
     </style>
 </head>
 <body>
 
-    <!-- 💡 这里直接嵌入原版的游戏在线地址 -->
-    <iframe id="game-core" src="https://github.io"></iframe>
+<div class="workspace-panel">
+    <!-- 左侧图片放大区 -->
+    <div class="image-col" id="imageContainer">
+        <div class="ai-loading-overlay" id="aiLoading">
+            <div>GPT-4o-mini 识别中...</div>
+            <div style="font-size:13px; color:#cbd5e1;">正在进行分析...</div>
+        </div>
 
-    <script>
-        // 💡 在这里自定义你想要的游戏名字和作者名字
-        const MY_GAME_TITLE = "赢得你的高潮，露西的脑舞."; 
-        const MY_AUTHOR_NAME = "32556322";
+        <button class="upload-btn-float" onclick="document.getElementById('fileInput').click()">📁 导入卡片</button>
+        <span class="upload-tip" id="uploadTip">
+             <b>图区</b><br><br>
+            1. 点击右上角【导入卡片】<br>
+            2. 使用<b>鼠标滚轮</b>放大细节<br>
+            3. <b>按住鼠标左键</b>拖拽平移
+        </span>
+        <img id="imagePreview" alt="规则原图">
+        
+        <div class="zoom-controls" id="zoomControls">
+            <button class="zoom-btn" onclick="zoomImage(0.3)">➕ 放大</button>
+            <button class="zoom-btn" onclick="zoomImage(-0.3)">➖ 缩小</button>
+            <button class="zoom-btn" onclick="resetZoom()">🔄 还原</button>
+        </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" onchange="handleImageUpload(event)">
 
-        function startAutoTranslate() {
-            try {
-                const iframe = document.getElementById('game-core');
-                // 获取嵌套游戏内部的文档对象
-                const innerDoc = iframe.contentDocument || iframe.contentWindow.document;
-                if (!innerDoc) return;
+    <!-- 右侧控制区 -->
+    <div class="control-col">
+        <div class="section-box">
+            <div class="section-title">1. 当前抽签的字母栏</div>
+            <div class="active-tags-box" id="activeTagsBox"></div>
 
-                // 扫描游戏内部所有的文本标签
-                const elements = innerDoc.querySelectorAll('button, span, div, a, p, h1, h2');
-                elements.forEach(el => {
-                    if (el.children.length === 0 && el.innerText) {
-                        const text = el.innerText.trim();
-                        switch(text) {
-                            // 1. 主页面翻译
-                            case 'TEASE_TITLE': el.innerText = MY_GAME_TITLE; break;
-                            case 'by TEASE_AUTHOR': el.innerText = "作者：" + MY_AUTHOR_NAME; break;
-                            case 'CLICK TO START': el.innerText = "点击开始游戏"; break;
+            <div class="section-title">2. 快捷预设与手动点选盘</div>
+            <div class="preset-row">
+                <button class="preset-btn" onclick="setKeys(['W','X','Y','Z'])">+ W X Y Z</button>
+                <button class="preset-btn" onclick="setKeys([])" style="border-color:#cbd5e1; color:#64748b;">清空字母</button>
+            </div>
+            <div class="letter-keyboard" id="keyboard"></div>
+        </div>
 
-                            // 2. 核心选项翻译
-                            case 'Real Women': el.innerText = "真人 / 三次元"; break;
-                            case 'Hentai': el.innerText = "动漫 / 二次元"; break;
-                            case 'Accept': el.innerText = "接受"; break;
-                            case 'Skip': el.innerText = "跳过"; break;
+        <div class="section-box" style="flex-grow: 1;">
+            <div class="dice-container" id="diceContainer"></div>
+            
+            <div class="btn-row">
+                <button class="btn btn-pink" onclick="rollAllDice()">重新随机点数</button>
+                <button class="btn btn-blue" id="diceTypeBtn" onclick="toggleDiceType()">切换到 10 面骰</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                            // 3. 倍率模式选项翻译
-                            case 'Normal (x1)': el.innerText = "常规模式 (x1)"; break;
-                            case 'Clothed (x1.5)': el.innerText = "着衣模式 (x1.5)"; break;
-                            case 'Captions (x2)': el.innerText = "字幕模式 (x2)"; break;
-                            case 'Feet (x2.5)': el.innerText = "足部模式 (x2.5)"; break;
-                            case 'Censored (x3)': el.innerText = "骑兵/遮挡模式 (x3)"; break;
-                        }
-                    }
-                });
-            } catch (e) {
-                // 提示：如果浏览器报跨域安全错误，请通过第二步的 GitHub Pages 发布即可完美绕过
+<script>
+    // =========================================================
+    // 👇 把你在 OpenRouter 申请的免费 Key 填在这里 (格式如 sk-or-v1-xxx)
+    // =========================================================
+    const OPENROUTER_API_KEY = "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";
+
+    window.onload = function() { updateUI(); };
+
+    /* ================= 图像上传与 AI 逻辑 ================= */
+    async function handleImageUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async function(evt) {
+            const base64Data = evt.target.result.split(',')[1];
+            const mimeType = file.type;
+
+            const img = document.getElementById('imagePreview');
+            img.src = evt.target.result;
+            img.style.display = 'block';
+            document.getElementById('uploadTip').style.display = 'none';
+            document.getElementById('zoomControls').style.display = 'flex';
+            resetZoom();
+
+            if (OPENROUTER_API_KEY && !OPENROUTER_API_KEY.includes("填在这里")) {
+                await callOpenRouterFreeAI(base64Data, mimeType, OPENROUTER_API_KEY);
+            } else {
+                alert('提示：请先在代码中填入你从 OpenRouter 获取的免费 API Key！');
             }
-        }
+        };
+        reader.readAsDataURL(file);
+    }
 
-        // 每隔 0.4 秒自动在后台帮玩家翻译新出现的按钮，玩家完全无感知
-        setInterval(startAutoTranslate, 400);
-    </script>
+    // 调用 OpenRouter 免费识图模型 (Gemini 1.5 Flash Free) —— 已严谨化升级
+    async function callOpenRouterFreeAI(base64Image, mimeType, apiKey) {
+        const loadingOverlay = document.getElementById('aiLoading');
+        loadingOverlay.style.display = 'flex';
+
+        const url = 'https://openrouter.ai/api/v1/chat/completions';
+
+        const payload = {
+            model: "openai/gpt-4o-mini", // 保持原来的模型
+            temperature: 0.0, // 【严谨核心】禁止模型随机发散发散，彻底杜绝幻觉捏造
+            messages: [
+                {
+                    role: "user",
+                    content: [
+                        { 
+                            type: "text", 
+                            text: "【极度严谨指令】：请扫描图片，仅提取卡片中作为【规则选项/选项标号】的真实大写英文字母(A-Z)（例如选项前的 W、X、Y、Z）。\n" +
+                                  "【防误判规则】：\n" +
+                                  "1. 严禁把人物背景、衣服褶皱、肢体线条、光影、花纹边框等非文字图形误认为是字母！\n" +
+                                  "2. 只有 100% 确定是规则说明文字里的标准印刷体字母时才可提取。\n" +
+                                  "3. 宁可漏报，绝不凭空捏造与猜测！不确定的图形直接忽略。\n" +
+                                  "【输出格式】：只输出字母并用逗号隔开（例如: W, X, Y, Z），不要输出任何额外文字。" 
+                        },
+                        { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64Image}` } }
+                    ]
+                }
+            ]
+        };
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey.trim()}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            // 严谨拦截 API 层面的报错（如欠费、Key错误等）
+            if (!response.ok || data.error) {
+                const errMsg = data.error?.message || `状态码：${response.status}`;
+                alert(`API 请求异常：${errMsg}`);
+                loadingOverlay.style.display = 'none';
+                return;
+            }
+
+            // 严谨解析结果，防止 data.choices 不存在导致的崩溃
+            if (data.choices && data.choices.length > 0 && data.choices[0].message) {
+                const aiText = data.choices[0].message.content;
+                // 利用正则精确匹配纯大写字母，并使用 Set 去重
+                const extractedLetters = [...new Set(aiText.match(/[A-Z]/g) || [])];
+                
+                if (extractedLetters.length > 0) {
+                    activeKeys = extractedLetters;
+                    updateUI();
+                } else {
+                    alert('AI 未在图中识别出明确字母，为防止误判已自动放弃。您可以直接在右侧手动点选！');
+                }
+            } else {
+                alert('AI 返回了无法解析的数据，请稍后再试。');
+            }
+        } catch (err) {
+            console.error(err);
+            alert(`网络连接失败：${err.message}\n提示：请确保网络能够访问 openrouter.ai 接口。`);
+        } finally {
+            loadingOverlay.style.display = 'none';
+        }
+    }
+
+    /* ================= 图像拖拽与缩放 ================= */
+    const container = document.getElementById('imageContainer');
+    const img = document.getElementById('imagePreview');
+    let scale = 1, translateX = 0, translateY = 0, isDragging = false, startX, startY;
+
+    function updateTransform() { img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`; }
+    function zoomImage(delta) { scale = Math.max(0.2, Math.min(scale + delta, 15)); updateTransform(); }
+    function resetZoom() { scale = 1; translateX = 0; translateY = 0; updateTransform(); }
+
+    container.addEventListener('wheel', (e) => {
+        if (img.style.display === 'none') return;
+        e.preventDefault();
+        zoomImage(e.deltaY < 0 ? 0.2 : -0.2);
+    });
+
+    container.addEventListener('mousedown', (e) => {
+        if (img.style.display === 'none') return;
+        isDragging = true;
+        startX = e.clientX - translateX;
+        startY = e.clientY - translateY;
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        translateX = e.clientX - startX;
+        translateY = e.clientY - startY;
+        updateTransform();
+    });
+
+    /* ================= 字母与骰子核心逻辑 ================= */
+    let diceFaces = 6, activeKeys = [], currentRolls = {};
+
+    function initKeyboard() {
+        const kb = document.getElementById('keyboard');
+        kb.innerHTML = '';
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(char => {
+            const btn = document.createElement('button');
+            btn.className = 'key-btn' + (activeKeys.includes(char) ? ' selected' : '');
+            btn.innerText = char;
+            btn.onclick = () => {
+                if (activeKeys.includes(char)) activeKeys = activeKeys.filter(k => k !== char);
+                else activeKeys.push(char);
+                updateUI();
+            };
+            kb.appendChild(btn);
+        });
+    }
+
+    function setKeys(keysArray) { activeKeys = [...keysArray]; updateUI(); }
+    function removeKey(char) { activeKeys = activeKeys.filter(k => k !== char); updateUI(); }
+
+    function updateUI() {
+        const box = document.getElementById('activeTagsBox');
+        box.innerHTML = '';
+        if (activeKeys.length === 0) {
+            box.innerHTML = '<span style="color:#94a3b8; font-size:14px;">等待自动识别或手动点击字母...</span>';
+        } else {
+            activeKeys.forEach(key => {
+                const chip = document.createElement('div');
+                chip.className = 'letter-chip';
+                chip.innerHTML = `<span>${key}</span><span class="remove-btn" onclick="removeKey('${key}')">✕</span>`;
+                box.appendChild(chip);
+            });
+        }
+        initKeyboard();
+        rollAllDice();
+    }
+
+    function renderDiceUI() {
+        const dContainer = document.getElementById('diceContainer');
+        dContainer.innerHTML = '';
+        if (activeKeys.length === 0) {
+            dContainer.innerHTML = '<span style="color:#94a3b8;">暂无骰子</span>';
+            return;
+        }
+        activeKeys.forEach(key => {
+            const item = document.createElement('div');
+            item.className = 'dice-item';
+            item.innerHTML = `
+                <span class="dice-letter">${key}</span>
+                <div class="dice-val" id="val-${key}">${currentRolls[key] || 1}</div>
+            `;
+            dContainer.appendChild(item);
+        });
+    }
+
+    function rollAllDice() {
+        if (activeKeys.length === 0) { renderDiceUI(); return; }
+        activeKeys.forEach(key => currentRolls[key] = Math.floor(Math.random() * diceFaces) + 1);
+        renderDiceUI();
+        setTimeout(() => {
+            activeKeys.forEach(key => {
+                const el = document.getElementById(`val-${key}`);
+                if (el) { el.classList.add('rolling'); setTimeout(() => el.classList.remove('rolling'), 300); }
+            });
+        }, 10);
+    }
+
+    function toggleDiceType() {
+        diceFaces = diceFaces === 6 ? 10 : 6;
+        document.getElementById('diceTypeBtn').innerText = `切换到 ${diceFaces === 6 ? '10' : '6'} 面骰`;
+        rollAllDice();
+    }
+</script>
+
 </body>
 </html>
